@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Brain Soup — ADHD Task Pot</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="kitchen-backdrop" aria-hidden="true">
+    <div class="ambient-glow"></div>
+    <div class="counter-horizon"></div>
+  </div>
+
+  <header id="app-hud" class="top-hud"></header>
+
+  <main class="stage">
+    <section id="pot-scene" class="pot-scene" aria-label="Soup pot task board"></section>
+  </main>
+
+  <div id="app-modals"></div>
+
+  <script src="pot-art.js"></script>
+  <script src="ui-shell.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
