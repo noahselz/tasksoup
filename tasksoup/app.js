@@ -59,11 +59,20 @@
   let soundEnabled = state.soundEnabled !== false;
   let audioCtx = null;
 
+  const soupBits = Array.from(document.querySelectorAll(".soup-bit")).map((el) => ({
+    el,
+    orbitR: parseFloat(el.dataset.orbitR || "0.6"),
+    angle: parseFloat(el.dataset.orbitAngle || "0"),
+    speed: parseFloat(el.dataset.orbitSpeed || "0.065"),
+    tilt: parseFloat(el.dataset.tilt || "0"),
+  }));
+
   // Physics nodes keyed by task id
   const bodies = new Map();
   let surfaceWidth = 630;
   let surfaceHeight = 400;
   let lastFrameTime = performance.now();
+  let stirBoost = 1;
 
   // Lightweight Web Audio API sound synthesizer (zero external assets)
   function ensureAudio() {
@@ -348,10 +357,11 @@
       el: els.el,
       x: pos.x,
       y: pos.y,
-      vx: (Math.random() - 0.5) * 40,
-      vy: (Math.random() - 0.5) * 30,
+      vx: 0,
+      vy: 0,
       halfW: 84,
       halfH: 48,
+      orbitBias: 0.44 + ((index % 4) * 0.08),
       phase: Math.random() * Math.PI * 2,
       hovered: false,
       dragging: false,
@@ -601,24 +611,44 @@
       const dx = body.x - cx;
       const dy = body.y - cy;
       const dist = Math.max(20, Math.hypot(dx, dy));
-      // Counter-clockwise swirl tangent + slight inward/outward jitter
+      // Clockwise swirl tangent matching the natural soup rotation
       const tx = -dy / dist;
       const ty = dx / dist;
-      const swirlSpeed = 240 + Math.random() * 110;
-      body.vx += tx * swirlSpeed + (Math.random() - 0.5) * 60;
-      body.vy += ty * swirlSpeed + (Math.random() - 0.5) * 60;
+      const swirlSpeed = 210 + Math.random() * 80;
+      body.vx += tx * swirlSpeed + (Math.random() - 0.5) * 35;
+      body.vy += ty * swirlSpeed + (Math.random() - 0.5) * 35;
     }
 
+    stirBoost = 6.5;
     spawnSplashRing(cx, cy);
     playPlopSound(170, 310);
   }
 
+  function stepGarnishes(dt) {
+    const soupCx = 460;
+    const soupCy = 316;
+    const soupRx = 288;
+    const soupRy = 178;
+
+    for (const bit of soupBits) {
+      bit.angle += bit.speed * stirBoost * dt;
+      const x = soupCx + Math.cos(bit.angle) * soupRx * bit.orbitR;
+      const y = soupCy + Math.sin(bit.angle) * soupRy * bit.orbitR;
+      bit.el.setAttribute(
+        "transform",
+        bit.tilt
+          ? `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${bit.tilt})`
+          : `translate(${x.toFixed(2)} ${y.toFixed(2)})`
+      );
+    }
+  }
+
   // Physics loop
   function renderBubbleTransform(body, now) {
-    const bobY = body.hovered || body.dragging ? 0 : Math.sin(now * 0.0024 + body.phase) * 3.5;
+    const bobY = body.hovered || body.dragging ? 0 : Math.sin(now * 0.0014 + body.phase) * 2.2;
     const tilt = body.hovered || body.dragging
       ? 0
-      : Math.sin(now * 0.0017 + body.phase * 1.3) * 2.2;
+      : Math.sin(now * 0.001 + body.phase * 1.3) * 1.2;
 
     const scale = body.hovered ? 1.04 : 1;
 
@@ -631,37 +661,58 @@
     const dt = Math.min(0.035, Math.max(0.004, (now - lastFrameTime) / 1000));
     lastFrameTime = now;
 
+    stirBoost = 1 + (stirBoost - 1) * Math.exp(-1.8 * dt);
+    stepGarnishes(dt);
+
     const cx = surfaceWidth / 2;
     const cy = surfaceHeight / 2;
     const list = Array.from(bodies.values());
 
-    // 1. Gentle simmering convection + velocity integration
+    // 1. Slow, rounded elliptical circular drift around the pot
     for (const body of list) {
       if (body.dragging) continue;
 
       if (body.hovered) {
         // Freeze gently under cursor so clicking buttons is effortless
-        body.vx *= 0.72;
-        body.vy *= 0.72;
+        body.vx *= Math.exp(-10 * dt);
+        body.vy *= Math.exp(-10 * dt);
       } else {
-        // Organic slow floating current in the broth
-        const driftX = Math.cos(now * 0.00075 + body.phase) * 24;
-        const driftY = Math.sin(now * 0.00095 + body.phase * 1.4) * 18;
-
-        // Very subtle clockwise swirl around the pot center
+        const rxPot = Math.max(40, cx - body.halfW - 24);
+        const ryPot = Math.max(32, cy - body.halfH - 24);
         const dx = body.x - cx;
         const dy = body.y - cy;
-        const dist = Math.max(30, Math.hypot(dx, dy));
-        const swirlX = (-dy / dist) * 10;
-        const swirlY = (dx / dist) * 8;
+        const ex = dx / rxPot;
+        const ey = dy / ryPot;
+        const eDist = Math.hypot(ex, ey);
 
-        body.vx += (driftX + swirlX) * dt;
-        body.vy += (driftY + swirlY) * dt;
+        let targetVx = 0;
+        let targetVy = 0;
+        const angularSpeed = 0.075;
 
-        // Broth drag
-        const damping = Math.pow(0.28, dt);
-        body.vx *= damping;
-        body.vy *= damping;
+        if (eDist < 0.08) {
+          // Gently guide center-spawned bubbles outward into the circular stream
+          const a = body.phase;
+          targetVx = Math.cos(a) * rxPot * 0.14;
+          targetVy = Math.sin(a) * ryPot * 0.14;
+        } else {
+          // Smooth elliptical tangent (clockwise)
+          const ntx = -ey / eDist;
+          const nty = ex / eDist;
+          const tangentSpeed = angularSpeed * Math.min(0.85, Math.max(0.32, eDist));
+          targetVx = ntx * rxPot * tangentSpeed;
+          targetVy = nty * ryPot * tangentSpeed;
+
+          // Soft radial guide so bubbles curve smoothly within the pot
+          const preferredR = Math.min(0.72, Math.max(0.36, body.orbitBias || 0.54));
+          const radialPull = (preferredR - eDist) * 0.22;
+          targetVx += (ex / eDist) * rxPot * radialPull;
+          targetVy += (ey / eDist) * ryPot * radialPull;
+        }
+
+        // Smoothly blend velocity toward the circular current
+        const blend = 1 - Math.exp(-2.1 * dt);
+        body.vx += (targetVx - body.vx) * blend;
+        body.vy += (targetVy - body.vy) * blend;
 
         body.x += body.vx * dt;
         body.y += body.vy * dt;

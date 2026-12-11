@@ -174,81 +174,76 @@
       <g clip-path="url(#soupClip)">
         <ellipse cx="460" cy="316" rx="318" ry="202" fill="url(#brothGrad)" />
 
-        <!-- Warm swirling broth rings -->
-        <g class="broth-swirl" opacity="0.35" fill="none" stroke="#ffd27d" stroke-linecap="round">
-          <path d="M250 280 C310 218, 430 198, 535 215" stroke-width="10" />
-          <path d="M585 240 C665 275, 680 355, 610 418" stroke-width="8" />
-          <path d="M350 448 C255 426, 212 372, 224 316" stroke-width="9" />
-          <path d="M370 286 C430 256, 518 266, 550 314" stroke-width="7" />
+        <!-- Outward-moving, shrinking elliptical broth ripples -->
+        <g class="broth-ripples" fill="none" stroke="#ffd88a" stroke-linecap="round">
+          <ellipse class="broth-ripple r1" cx="460" cy="316" rx="304" ry="190" vector-effect="non-scaling-stroke" />
+          <ellipse class="broth-ripple r2" cx="460" cy="316" rx="304" ry="190" vector-effect="non-scaling-stroke" />
+          <ellipse class="broth-ripple r3" cx="460" cy="316" rx="304" ry="190" vector-effect="non-scaling-stroke" />
         </g>
 
-        <!-- Playful 2D Soup Bits -->
+        <!-- Playful 2D Soup Bits (orbited smoothly in app.js) -->
         <g class="soup-garnishes">
-          <g transform="translate(274 378) rotate(-18)">
+          <!-- Carrots -->
+          <g class="soup-bit" data-orbit-r="0.62" data-orbit-angle="2.45" data-orbit-speed="0.068" data-tilt="-18">
             <ellipse cx="0" cy="0" rx="16" ry="12" fill="#ff7034" stroke="#171322" stroke-width="3.5" />
             <circle cx="-3" cy="-2" r="4" fill="#ffa46b" />
           </g>
-          <g transform="translate(632 274) rotate(22)">
+          <g class="soup-bit" data-orbit-r="0.58" data-orbit-angle="5.82" data-orbit-speed="0.068" data-tilt="22">
             <ellipse cx="0" cy="0" rx="15" ry="11" fill="#ff7034" stroke="#171322" stroke-width="3.5" />
             <circle cx="-2" cy="-2" r="3.5" fill="#ffa46b" />
           </g>
-          <g transform="translate(496 446) rotate(10)">
+          <g class="soup-bit" data-orbit-r="0.72" data-orbit-angle="1.38" data-orbit-speed="0.064" data-tilt="10">
             <ellipse cx="0" cy="0" rx="14" ry="10" fill="#ff7034" stroke="#171322" stroke-width="3.5" />
             <circle cx="-2" cy="-1" r="3" fill="#ffa46b" />
           </g>
 
-          <path
-            d="M346 218 C362 208, 382 216, 378 232 C374 246, 344 246, 338 232 Z"
-            fill="#ffe49e"
-            stroke="#171322"
-            stroke-width="3.5"
-          />
-          <path
-            d="M578 398 C596 388, 616 398, 612 414 C606 428, 578 424, 574 410 Z"
-            fill="#ffe49e"
-            stroke="#171322"
-            stroke-width="3.5"
-          />
+          <!-- Potato chunks -->
+          <g class="soup-bit" data-orbit-r="0.56" data-orbit-angle="4.05" data-orbit-speed="0.072" data-tilt="-6">
+            <path
+              d="M-16 -10 C0 -20, 20 -12, 16 4 C12 18, -18 18, -24 4 Z"
+              fill="#ffe49e"
+              stroke="#171322"
+              stroke-width="3.5"
+            />
+          </g>
+          <g class="soup-bit" data-orbit-r="0.66" data-orbit-angle="0.68" data-orbit-speed="0.066" data-tilt="8">
+            <path
+              d="M-16 -8 C2 -18, 22 -8, 18 8 C12 22, -16 18, -20 4 Z"
+              fill="#ffe49e"
+              stroke="#171322"
+              stroke-width="3.5"
+            />
+          </g>
 
-          <ellipse
-            cx="422"
-            cy="192"
-            rx="12"
-            ry="6"
-            transform="rotate(-24 422 192)"
-            fill="#5ec968"
-            stroke="#171322"
-            stroke-width="3"
-          />
-          <ellipse
-            cx="236"
-            cy="284"
-            rx="11"
-            ry="5.5"
-            transform="rotate(32 236 284)"
-            fill="#5ec968"
-            stroke="#171322"
-            stroke-width="3"
-          />
-          <ellipse
-            cx="668"
-            cy="346"
-            rx="11"
-            ry="5.5"
-            transform="rotate(-36 668 346)"
-            fill="#5ec968"
-            stroke="#171322"
-            stroke-width="3"
-          />
+          <!-- Herb leaves -->
+          <g class="soup-bit" data-orbit-r="0.68" data-orbit-angle="4.55" data-orbit-speed="0.065" data-tilt="-24">
+            <ellipse cx="0" cy="0" rx="12" ry="6" fill="#5ec968" stroke="#171322" stroke-width="3" />
+          </g>
+          <g class="soup-bit" data-orbit-r="0.76" data-orbit-angle="3.32" data-orbit-speed="0.062" data-tilt="32">
+            <ellipse cx="0" cy="0" rx="11" ry="5.5" fill="#5ec968" stroke="#171322" stroke-width="3" />
+          </g>
+          <g class="soup-bit" data-orbit-r="0.74" data-orbit-angle="0.18" data-orbit-speed="0.062" data-tilt="-36">
+            <ellipse cx="0" cy="0" rx="11" ry="5.5" fill="#5ec968" stroke="#171322" stroke-width="3" />
+          </g>
         </g>
 
-        <!-- Ambient tiny simmer bubbles -->
+        <!-- Ambient tiny simmer bubbles (orbited smoothly in app.js) -->
         <g class="ambient-simmer" fill="#ffd9a6" stroke="#171322" stroke-width="2.5">
-          <circle class="simmer-dot d1" cx="310" cy="246" r="6" />
-          <circle class="simmer-dot d2" cx="566" cy="228" r="5" />
-          <circle class="simmer-dot d3" cx="626" cy="396" r="7" />
-          <circle class="simmer-dot d4" cx="256" cy="404" r="5.5" />
-          <circle class="simmer-dot d5" cx="448" cy="458" r="6" />
+          <g class="soup-bit" data-orbit-r="0.54" data-orbit-angle="3.68" data-orbit-speed="0.072">
+            <circle class="simmer-dot d1" cx="0" cy="0" r="6" />
+          </g>
+          <g class="soup-bit" data-orbit-r="0.52" data-orbit-angle="5.22" data-orbit-speed="0.072">
+            <circle class="simmer-dot d2" cx="0" cy="0" r="5" />
+          </g>
+          <g class="soup-bit" data-orbit-r="0.64" data-orbit-angle="0.48" data-orbit-speed="0.068">
+            <circle class="simmer-dot d3" cx="0" cy="0" r="7" />
+          </g>
+          <g class="soup-bit" data-orbit-r="0.72" data-orbit-angle="2.56" data-orbit-speed="0.064">
+            <circle class="simmer-dot d4" cx="0" cy="0" r="5.5" />
+          </g>
+          <g class="soup-bit" data-orbit-r="0.76" data-orbit-angle="1.62" data-orbit-speed="0.062">
+            <circle class="simmer-dot d5" cx="0" cy="0" r="6" />
+          </g>
         </g>
 
         <!-- Glossy broth edge highlight -->
