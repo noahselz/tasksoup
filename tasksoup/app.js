@@ -66,6 +66,11 @@
     speed: parseFloat(el.dataset.orbitSpeed || "0.065"),
     tilt: parseFloat(el.dataset.tilt || "0"),
   }));
+  const soupGarnishesEl = document.querySelector(".soup-garnishes");
+  const risingBubblesLayer = document.getElementById("rising-bubbles");
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const risingBubbles = [];
+  let nextRisingSpawnAt = 0;
 
   // Physics nodes keyed by task id
   const bodies = new Map();
@@ -621,10 +626,15 @@
 
     stirBoost = 6.5;
     spawnSplashRing(cx, cy);
+    for (let i = 0; i < 4; i++) {
+      spawnRisingBubble(performance.now() + i * 90);
+    }
     playPlopSound(170, 310);
   }
 
   function stepGarnishes(dt) {
+    if (!soupGarnishesEl || soupGarnishesEl.hasAttribute("hidden")) return;
+
     const soupCx = 460;
     const soupCy = 316;
     const soupRx = 288;
@@ -640,6 +650,110 @@
           ? `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${bit.tilt})`
           : `translate(${x.toFixed(2)} ${y.toFixed(2)})`
       );
+    }
+  }
+
+  function spawnRisingBubble(now = performance.now(), initialProgress = 0) {
+    if (!risingBubblesLayer) return;
+
+    // Pick a point inside the opaque elliptical soup surface
+    const angle = Math.random() * Math.PI * 2;
+    const radial = Math.sqrt(Math.random()) * 0.86;
+    const x = 460 + Math.cos(angle) * 265 * radial;
+    const y = 326 + Math.sin(angle) * 150 * radial;
+    const radius = 5.5 + Math.random() * 6;
+    const riseDist = 22 + Math.random() * 14;
+    const duration = 1850 + Math.random() * 800;
+
+    const group = document.createElementNS(SVG_NS, "g");
+    const bubbleGroup = document.createElementNS(SVG_NS, "g");
+
+    const bodyCircle = document.createElementNS(SVG_NS, "circle");
+    bodyCircle.setAttribute("class", "rising-bubble-body");
+    bodyCircle.setAttribute("cx", "0");
+    bodyCircle.setAttribute("cy", "0");
+    bodyCircle.setAttribute("r", radius.toFixed(2));
+
+    const shineDot = document.createElementNS(SVG_NS, "circle");
+    shineDot.setAttribute("class", "rising-bubble-shine");
+    shineDot.setAttribute("cx", (-radius * 0.34).toFixed(2));
+    shineDot.setAttribute("cy", (-radius * 0.34).toFixed(2));
+    shineDot.setAttribute("r", Math.max(1.5, radius * 0.28).toFixed(2));
+
+    bubbleGroup.append(bodyCircle, shineDot);
+
+    const popRing = document.createElementNS(SVG_NS, "circle");
+    popRing.setAttribute("class", "rising-pop-ring");
+    popRing.setAttribute("cx", "0");
+    popRing.setAttribute("cy", "0");
+    popRing.setAttribute("r", radius.toFixed(2));
+    popRing.setAttribute("opacity", "0");
+
+    group.append(bubbleGroup, popRing);
+    group.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)})`);
+    risingBubblesLayer.appendChild(group);
+
+    risingBubbles.push({
+      group,
+      bubbleGroup,
+      popRing,
+      x,
+      startY: y,
+      radius,
+      riseDist,
+      bornAt: now - initialProgress * duration,
+      duration,
+    });
+  }
+
+  function stepRisingBubbles(now) {
+    if (!risingBubblesLayer) return;
+
+    if (now >= nextRisingSpawnAt && risingBubbles.length < 9) {
+      spawnRisingBubble(now, 0);
+      nextRisingSpawnAt = now + 460 + Math.random() * 440;
+    }
+
+    for (let i = risingBubbles.length - 1; i >= 0; i--) {
+      const b = risingBubbles[i];
+      const elapsed = now - b.bornAt;
+      if (elapsed < 0) continue;
+
+      const t = elapsed / b.duration;
+      if (t >= 1) {
+        b.group.remove();
+        risingBubbles.splice(i, 1);
+        continue;
+      }
+
+      const riseEnd = 0.78;
+      const riseProgress = Math.min(1, t / riseEnd);
+      // Smooth straight-upward motion (zero horizontal or elliptical drift)
+      const easeRise = 1 - Math.pow(1 - riseProgress, 1.5);
+      const currentY = b.startY - b.riseDist * easeRise;
+      b.group.setAttribute("transform", `translate(${b.x.toFixed(2)} ${currentY.toFixed(2)})`);
+
+      if (t < riseEnd) {
+        // Surface from beneath the opaque broth, then rise steadily
+        const emerge = Math.min(1, t / 0.24);
+        const swell = t > 0.68 ? 1 + ((t - 0.68) / 0.1) * 0.14 : 1;
+        const scale = (0.18 + 0.82 * emerge) * swell;
+        b.bubbleGroup.setAttribute("transform", `scale(${scale.toFixed(3)})`);
+        b.bubbleGroup.setAttribute("opacity", Math.min(1, emerge * 1.15).toFixed(3));
+        b.popRing.setAttribute("opacity", "0");
+      } else {
+        // Pop cleanly at the surface
+        const popT = (t - riseEnd) / (1 - riseEnd);
+        const bubbleFade = Math.max(0, 1 - popT * 3.2);
+        const bubbleScale = 1.14 + popT * 0.3;
+        b.bubbleGroup.setAttribute("transform", `scale(${bubbleScale.toFixed(3)})`);
+        b.bubbleGroup.setAttribute("opacity", bubbleFade.toFixed(3));
+
+        const ringRadius = b.radius * (0.9 + popT * 1.35);
+        const ringOpacity = Math.max(0, (1 - popT) * 0.9);
+        b.popRing.setAttribute("r", ringRadius.toFixed(2));
+        b.popRing.setAttribute("opacity", ringOpacity.toFixed(3));
+      }
     }
   }
 
@@ -663,6 +777,7 @@
 
     stirBoost = 1 + (stirBoost - 1) * Math.exp(-1.8 * dt);
     stepGarnishes(dt);
+    stepRisingBubbles(now);
 
     const cx = surfaceWidth / 2;
     const cy = surfaceHeight / 2;
@@ -1015,6 +1130,10 @@
   syncBodiesWithTasks();
   requestAnimationFrame((t) => {
     lastFrameTime = t;
+    spawnRisingBubble(t, 0.15);
+    spawnRisingBubble(t, 0.45);
+    spawnRisingBubble(t, 0.72);
+    nextRisingSpawnAt = t + 450;
     requestAnimationFrame(stepPhysics);
   });
 })();

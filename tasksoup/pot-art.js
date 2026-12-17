@@ -181,8 +181,8 @@
           <ellipse class="broth-ripple r3" cx="460" cy="316" rx="304" ry="190" vector-effect="non-scaling-stroke" />
         </g>
 
-        <!-- Playful 2D Soup Bits (orbited smoothly in app.js) -->
-        <g class="soup-garnishes">
+        <!-- Playful 2D Soup Bits (hidden for now, preserved for later) -->
+        <g class="soup-garnishes" hidden>
           <!-- Carrots -->
           <g class="soup-bit" data-orbit-r="0.62" data-orbit-angle="2.45" data-orbit-speed="0.068" data-tilt="-18">
             <ellipse cx="0" cy="0" rx="16" ry="12" fill="#ff7034" stroke="#171322" stroke-width="3.5" />
@@ -227,8 +227,8 @@
           </g>
         </g>
 
-        <!-- Ambient tiny simmer bubbles (orbited smoothly in app.js) -->
-        <g class="ambient-simmer" fill="#ffd9a6" stroke="#171322" stroke-width="2.5">
+        <!-- Ambient tiny simmer bubbles (hidden for now, preserved for later) -->
+        <g class="ambient-simmer" fill="#ffd9a6" stroke="#171322" stroke-width="2.5" hidden>
           <g class="soup-bit" data-orbit-r="0.54" data-orbit-angle="3.68" data-orbit-speed="0.072">
             <circle class="simmer-dot d1" cx="0" cy="0" r="6" />
           </g>
@@ -245,6 +245,9 @@
             <circle class="simmer-dot d5" cx="0" cy="0" r="6" />
           </g>
         </g>
+
+        <!-- Straight-rising popping bubbles emerging from opaque broth -->
+        <g id="rising-bubbles" class="rising-bubbles" aria-hidden="true"></g>
 
         <!-- Glossy broth edge highlight -->
         <path
@@ -284,7 +287,6 @@
           stroke-width="4"
           stroke-linecap="round"
         />
-        <circle cx="678" cy="199" r="14" fill="#c77b3c" stroke="#171322" stroke-width="5" />
       </g>
 
       <!-- Rising 2D Steam Wisps -->
