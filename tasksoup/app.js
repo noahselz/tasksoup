@@ -653,40 +653,67 @@
     }
   }
 
+  function buildBubblePath(r, deform) {
+    // Morphs smoothly from a circle (deform=0) to a widened 90°-rotated D dome
+    // with the round dome facing upwards and a slightly convex bottom (deform=1).
+    const k = 0.55228475;
+    const hw = r * (1 + deform * 0.34);
+    const topH = r * (1 + deform * 0.04);
+    const botH = r * (1 - deform * 0.74);
+    const baseY = r * (deform * 0.16);
+    const kBot = k * (1 - deform * 0.68);
+    const topY = baseY - topH;
+    const botY = baseY + botH;
+
+    return {
+      d: [
+        `M ${hw.toFixed(2)} ${baseY.toFixed(2)}`,
+        `C ${hw.toFixed(2)} ${(baseY - topH * k).toFixed(2)} ${(hw * k).toFixed(2)} ${topY.toFixed(2)} 0 ${topY.toFixed(2)}`,
+        `C ${(-hw * k).toFixed(2)} ${topY.toFixed(2)} ${(-hw).toFixed(2)} ${(baseY - topH * k).toFixed(2)} ${(-hw).toFixed(2)} ${baseY.toFixed(2)}`,
+        `C ${(-hw).toFixed(2)} ${(baseY + botH * kBot).toFixed(2)} ${(-hw * k).toFixed(2)} ${botY.toFixed(2)} 0 ${botY.toFixed(2)}`,
+        `C ${(hw * k).toFixed(2)} ${botY.toFixed(2)} ${hw.toFixed(2)} ${(baseY + botH * kBot).toFixed(2)} ${hw.toFixed(2)} ${baseY.toFixed(2)}`,
+        "Z",
+      ].join(" "),
+      shineX: -hw * 0.36,
+      shineY: baseY - topH * 0.42,
+    };
+  }
+
   function spawnRisingBubble(now = performance.now(), initialProgress = 0) {
     if (!risingBubblesLayer) return;
 
     // Pick a point inside the opaque elliptical soup surface
     const angle = Math.random() * Math.PI * 2;
-    const radial = Math.sqrt(Math.random()) * 0.86;
-    const x = 460 + Math.cos(angle) * 265 * radial;
-    const y = 326 + Math.sin(angle) * 150 * radial;
-    const radius = 5.5 + Math.random() * 6;
-    const riseDist = 22 + Math.random() * 14;
-    const duration = 1850 + Math.random() * 800;
+    const radial = Math.sqrt(Math.random()) * 0.84;
+    const x = 460 + Math.cos(angle) * 255 * radial;
+    const y = 330 + Math.sin(angle) * 142 * radial;
+    const radius = 9 + Math.random() * 8;
+    const riseDist = 28 + Math.random() * 18;
+    const duration = 2100 + Math.random() * 900;
 
     const group = document.createElementNS(SVG_NS, "g");
     const bubbleGroup = document.createElementNS(SVG_NS, "g");
 
-    const bodyCircle = document.createElementNS(SVG_NS, "circle");
-    bodyCircle.setAttribute("class", "rising-bubble-body");
-    bodyCircle.setAttribute("cx", "0");
-    bodyCircle.setAttribute("cy", "0");
-    bodyCircle.setAttribute("r", radius.toFixed(2));
+    const initialShape = buildBubblePath(radius, 0);
+    const bodyPath = document.createElementNS(SVG_NS, "path");
+    bodyPath.setAttribute("class", "rising-bubble-body");
+    bodyPath.setAttribute("d", initialShape.d);
 
     const shineDot = document.createElementNS(SVG_NS, "circle");
     shineDot.setAttribute("class", "rising-bubble-shine");
-    shineDot.setAttribute("cx", (-radius * 0.34).toFixed(2));
-    shineDot.setAttribute("cy", (-radius * 0.34).toFixed(2));
-    shineDot.setAttribute("r", Math.max(1.5, radius * 0.28).toFixed(2));
+    shineDot.setAttribute("cx", initialShape.shineX.toFixed(2));
+    shineDot.setAttribute("cy", initialShape.shineY.toFixed(2));
+    shineDot.setAttribute("r", Math.max(2, radius * 0.24).toFixed(2));
 
-    bubbleGroup.append(bodyCircle, shineDot);
+    bubbleGroup.append(bodyPath, shineDot);
+    bubbleGroup.setAttribute("opacity", "0");
 
-    const popRing = document.createElementNS(SVG_NS, "circle");
+    const popRing = document.createElementNS(SVG_NS, "ellipse");
     popRing.setAttribute("class", "rising-pop-ring");
     popRing.setAttribute("cx", "0");
-    popRing.setAttribute("cy", "0");
-    popRing.setAttribute("r", radius.toFixed(2));
+    popRing.setAttribute("cy", (radius * 0.14).toFixed(2));
+    popRing.setAttribute("rx", (radius * 1.25).toFixed(2));
+    popRing.setAttribute("ry", (radius * 0.55).toFixed(2));
     popRing.setAttribute("opacity", "0");
 
     group.append(bubbleGroup, popRing);
@@ -696,6 +723,8 @@
     risingBubbles.push({
       group,
       bubbleGroup,
+      bodyPath,
+      shineDot,
       popRing,
       x,
       startY: y,
@@ -709,9 +738,9 @@
   function stepRisingBubbles(now) {
     if (!risingBubblesLayer) return;
 
-    if (now >= nextRisingSpawnAt && risingBubbles.length < 9) {
+    if (now >= nextRisingSpawnAt && risingBubbles.length < 8) {
       spawnRisingBubble(now, 0);
-      nextRisingSpawnAt = now + 460 + Math.random() * 440;
+      nextRisingSpawnAt = now + 520 + Math.random() * 480;
     }
 
     for (let i = risingBubbles.length - 1; i >= 0; i--) {
@@ -726,32 +755,38 @@
         continue;
       }
 
-      const riseEnd = 0.78;
+      const riseEnd = 0.8;
       const riseProgress = Math.min(1, t / riseEnd);
       // Smooth straight-upward motion (zero horizontal or elliptical drift)
-      const easeRise = 1 - Math.pow(1 - riseProgress, 1.5);
-      const currentY = b.startY - b.riseDist * easeRise;
+      const currentY = b.startY - b.riseDist * riseProgress;
       b.group.setAttribute("transform", `translate(${b.x.toFixed(2)} ${currentY.toFixed(2)})`);
 
       if (t < riseEnd) {
-        // Surface from beneath the opaque broth, then rise steadily
-        const emerge = Math.min(1, t / 0.24);
-        const swell = t > 0.68 ? 1 + ((t - 0.68) / 0.1) * 0.14 : 1;
-        const scale = (0.18 + 0.82 * emerge) * swell;
-        b.bubbleGroup.setAttribute("transform", `scale(${scale.toFixed(3)})`);
-        b.bubbleGroup.setAttribute("opacity", Math.min(1, emerge * 1.15).toFixed(3));
+        // Surface tension: widen & morph into rotated-90° D dome with slightly convex bottom
+        const rawDeform = Math.min(1, Math.max(0, (riseProgress - 0.42) / 0.54));
+        const deform = rawDeform * rawDeform * (3 - 2 * rawDeform);
+        const shape = buildBubblePath(b.radius, deform);
+        b.bodyPath.setAttribute("d", shape.d);
+        b.shineDot.setAttribute("cx", shape.shineX.toFixed(2));
+        b.shineDot.setAttribute("cy", shape.shineY.toFixed(2));
+
+        // Linear reverse soup opacity: completely transparent at spawn -> opaque at surface
+        b.bubbleGroup.setAttribute("transform", "scale(1)");
+        b.bubbleGroup.setAttribute("opacity", riseProgress.toFixed(3));
         b.popRing.setAttribute("opacity", "0");
       } else {
-        // Pop cleanly at the surface
+        // Hold final D-dome shape briefly while popping cleanly at the surface
         const popT = (t - riseEnd) / (1 - riseEnd);
         const bubbleFade = Math.max(0, 1 - popT * 3.2);
-        const bubbleScale = 1.14 + popT * 0.3;
+        const bubbleScale = 1 + popT * 0.22;
         b.bubbleGroup.setAttribute("transform", `scale(${bubbleScale.toFixed(3)})`);
         b.bubbleGroup.setAttribute("opacity", bubbleFade.toFixed(3));
 
-        const ringRadius = b.radius * (0.9 + popT * 1.35);
+        const ringRx = b.radius * (1.28 + popT * 1.15);
+        const ringRy = b.radius * (0.58 + popT * 0.5);
         const ringOpacity = Math.max(0, (1 - popT) * 0.9);
-        b.popRing.setAttribute("r", ringRadius.toFixed(2));
+        b.popRing.setAttribute("rx", ringRx.toFixed(2));
+        b.popRing.setAttribute("ry", ringRy.toFixed(2));
         b.popRing.setAttribute("opacity", ringOpacity.toFixed(3));
       }
     }
